@@ -1,0 +1,491 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Past Time & Places Challenge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff6b6b;
+            --secondary: #4ecdc4;
+            --accent: #ffe66d;
+            --bg-color: #f7fff7;
+            --text-color: #2f2f2f;
+            --card-shadow: 0 8px 0px rgba(0,0,0,0.1);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* --- ANIMATED BACKGROUND --- */
+        .bg-circles {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f7fff7 0%, #dff6ff 100%);
+        }
+        .circle {
+            position: absolute;
+            background: rgba(78, 205, 196, 0.1);
+            border-radius: 50%;
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(1); }
+            100% { transform: translateY(-20vh) scale(1.2); }
+        }
+
+        /* --- UI COMPONENTS --- */
+        .screen {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .active { display: flex; }
+
+        h1, h2 { font-family: 'Fredoka One', cursive; text-align: center; color: var(--primary); }
+        
+        .btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #39a39a;
+            transition: all 0.1s;
+            margin: 10px;
+            text-transform: uppercase;
+        }
+
+        .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #39a39a; }
+        
+        .btn-home { background: var(--primary); box-shadow: 0 6px 0 #d9534f; position: fixed; top: 10px; left: 10px; z-index: 100; padding: 10px 15px; }
+
+        /* --- START SCREEN --- */
+        #start-screen input {
+            padding: 15px;
+            border: 3px solid var(--secondary);
+            border-radius: 15px;
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 20px;
+            width: 80%;
+            max-width: 300px;
+        }
+
+        /* --- DASHBOARD --- */
+        .task-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            border: 3px solid #eee;
+            position: relative;
+        }
+
+        .task-card.completed { border-color: var(--secondary); background: #e8fdfa; }
+
+        /* --- GAMEPLAY ELEMENTS --- */
+        .game-container {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+        }
+
+        .option-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            background: #fff;
+            border: 3px solid var(--secondary);
+            padding: 20px;
+            border-radius: 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .option-btn:hover { background: #f0fdfc; }
+
+        .correct { background: #b8f2e6 !important; border-color: #4ecdc4 !important; animation: pop 0.3s; }
+        .wrong { background: #ffdee2 !important; border-color: #ff6b6b !important; animation: shake 0.4s; }
+
+        .speaker-icon { font-size: 3rem; cursor: pointer; color: var(--primary); margin-bottom: 20px; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes pop {
+            50% { transform: scale(1.1); }
+        }
+
+        /* --- PROGRESS BAR --- */
+        .progress-wrapper { width: 100%; height: 20px; background: #eee; border-radius: 10px; margin: 10px 0; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--secondary); width: 0%; transition: width 0.3s; }
+
+        /* --- ICONS FOR TASK 2 --- */
+        .place-icon { font-size: 4rem; display: block; margin-bottom: 10px; }
+
+        @media (max-width: 500px) {
+            .task-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-circles" id="bg-circles"></div>
+
+    <button class="btn btn-home" onclick="showScreen('dashboard')">🏠 HOME</button>
+
+    <section id="start-screen" class="screen active">
+        <div style="font-size: 5rem;">🕒</div>
+        <h1>Past Time &<br>Places Challenge</h1>
+        <input type="text" id="student-name" placeholder="Enter Your Name">
+        <button class="btn" onclick="startGame()">LET'S GO! 🚀</button>
+    </section>
+
+    <section id="dashboard" class="screen">
+        <h2>Welcome, <span id="display-name">Student</span>!</h2>
+        <div class="progress-wrapper" style="max-width: 500px;"><div class="progress-bar" id="total-progress"></div></div>
+        <div class="task-grid">
+            <div class="task-card" id="card-1">
+                <h3>Task 1</h3>
+                <p>Time Expressions</p>
+                <button class="btn" onclick="startTask(1)">PLAY</button>
+            </div>
+            <div class="task-card" id="card-2">
+                <h3>Task 2</h3>
+                <p>Places</p>
+                <button class="btn" onclick="startTask(2)">PLAY</button>
+            </div>
+            <div class="task-card" id="card-3">
+                <h3>Task 3</h3>
+                <p>Was vs Were</p>
+                <button class="btn" onclick="startTask(3)">PLAY</button>
+            </div>
+            <div class="task-card" id="card-4">
+                <h3>Task 4</h3>
+                <p>Sentences</p>
+                <button class="btn" onclick="startTask(4)">PLAY</button>
+            </div>
+        </div>
+        <button class="btn" style="margin-top: 40px; background: #999; box-shadow: 0 6px 0 #666;" onclick="resetProgress()">RESET GAME</button>
+    </section>
+
+    <section id="task-view" class="screen">
+        <div class="game-container">
+            <div id="game-content">
+                </div>
+        </div>
+    </section>
+
+    <section id="final-screen" class="screen">
+        <div style="font-size: 5rem;">🏆</div>
+        <h1>AMAZING JOB!</h1>
+        <p id="final-stats"></p>
+        <button class="btn" onclick="showScreen('dashboard')">PLAY AGAIN</button>
+    </section>
+
+    <audio id="sfx-correct" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3"></audio>
+    <audio id="sfx-wrong" src="https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3"></audio>
+
+    <script>
+        /* --- GAME DATA --- */
+        const timeVocab = ["two days ago", "yesterday", "last night", "an hour ago", "two hours ago"];
+        const placesVocab = [
+            { name: "museum", icon: "🏛️" },
+            { name: "coffee shop", icon: "☕" },
+            { name: "night market", icon: "🏮" },
+            { name: "library", icon: "📚" },
+            { name: "sports center", icon: "🏀" },
+            { name: "movie theater", icon: "🎬" }
+        ];
+
+        const pronouns = [
+            { p: "I", v: "was" }, { p: "He", v: "was" }, { p: "She", v: "was" },
+            { p: "They", v: "were" }, { p: "We", v: "were" }, { p: "You", v: "were" }
+        ];
+
+        /* --- STATE MANAGEMENT --- */
+        let studentData = {
+            name: "",
+            completedTasks: [],
+            scores: { 1: 0, 2: 0, 3: 0, 4: 0 }
+        };
+
+        let currentRound = 0;
+        let totalRounds = 5;
+        let currentTask = 0;
+
+        /* --- INITIALIZATION --- */
+        window.onload = () => {
+            createBg();
+            loadProgress();
+        };
+
+        function createBg() {
+            const container = document.getElementById('bg-circles');
+            for(let i=0; i<15; i++) {
+                const c = document.createElement('div');
+                c.className = 'circle';
+                c.style.width = Math.random() * 100 + 50 + 'px';
+                c.style.height = c.style.width;
+                c.style.left = Math.random() * 100 + '%';
+                c.style.animationDelay = Math.random() * 10 + 's';
+                container.appendChild(c);
+            }
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            // Show/Hide home button
+            const homeBtn = document.querySelector('.btn-home');
+            homeBtn.style.display = (id === 'start-screen' || id === 'dashboard') ? 'none' : 'block';
+        }
+
+        /* --- STUDENT DATA --- */
+        function startGame() {
+            const nameInput = document.getElementById('student-name').value;
+            if(!nameInput) return alert("Please enter your name!");
+            studentData.name = nameInput;
+            document.getElementById('display-name').innerText = nameInput;
+            saveProgress();
+            showScreen('dashboard');
+        }
+
+        function saveProgress() {
+            localStorage.setItem('eslGameData', JSON.stringify(studentData));
+            updateDashboard();
+        }
+
+        function loadProgress() {
+            const saved = localStorage.getItem('eslGameData');
+            if(saved) {
+                studentData = JSON.parse(saved);
+                document.getElementById('display-name').innerText = studentData.name;
+                updateDashboard();
+                showScreen('dashboard');
+            }
+        }
+
+        function resetProgress() {
+            if(confirm("Start over? This will delete your scores.")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        function updateDashboard() {
+            let completedCount = 0;
+            for(let i=1; i<=4; i++) {
+                const card = document.getElementById(`card-${i}`);
+                if(studentData.completedTasks.includes(i)) {
+                    card.classList.add('completed');
+                    card.querySelector('p').innerText = `✅ Score: ${studentData.scores[i]}/${totalRounds}`;
+                    completedCount++;
+                }
+            }
+            document.getElementById('total-progress').style.width = (completedCount / 4) * 100 + '%';
+            if(completedCount === 4) showFinalScreen();
+        }
+
+        /* --- GAME ENGINE --- */
+        function startTask(num) {
+            currentTask = num;
+            currentRound = 0;
+            studentData.scores[num] = 0;
+            nextRound();
+            showScreen('task-view');
+        }
+
+        function nextRound() {
+            if(currentRound >= totalRounds) {
+                if(!studentData.completedTasks.includes(currentTask)) {
+                    studentData.completedTasks.push(currentTask);
+                }
+                saveProgress();
+                showScreen('dashboard');
+                return;
+            }
+
+            const container = document.getElementById('game-content');
+            container.innerHTML = `<h3>Round ${currentRound + 1} of ${totalRounds}</h3>`;
+
+            if(currentTask === 1) renderTask1(container);
+            if(currentTask === 2) renderTask2(container);
+            if(currentTask === 3) renderTask3(container);
+            if(currentTask === 4) renderTask4(container);
+        }
+
+        /* --- TASK 1: TIME VOCAB --- */
+        function renderTask1(container) {
+            const target = timeVocab[Math.floor(Math.random() * timeVocab.length)];
+            const options = shuffle([target, ...getRandomItems(timeVocab, 2, target)]);
+            
+            container.innerHTML += `
+                <div class="speaker-icon" onclick="speak('${target}')">🔊</div>
+                <p>Listen and choose!</p>
+                <div class="option-grid">
+                    ${options.map(opt => `<button class="option-btn" onclick="checkAnswer(this, '${opt}', '${target}')">${opt}</button>`).join('')}
+                </div>
+            `;
+            speak(target);
+        }
+
+        /* --- TASK 2: PLACES --- */
+        function renderTask2(container) {
+            const target = placesVocab[Math.floor(Math.random() * placesVocab.length)];
+            const options = shuffle([target, ...getRandomItems(placesVocab, 2, target)]);
+            
+            container.innerHTML += `
+                <div class="speaker-icon" onclick="speak('${target.name}')">🔊</div>
+                <p>Where is this?</p>
+                <div class="option-grid">
+                    ${options.map(opt => `
+                        <button class="option-btn" onclick="checkAnswer(this, '${opt.name}', '${target.name}')">
+                            <span class="place-icon">${opt.icon}</span> ${opt.name}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            speak(target.name);
+        }
+
+        /* --- TASK 3: WAS / WERE --- */
+        function renderTask3(container) {
+            const pr = pronouns[Math.floor(Math.random() * pronouns.length)];
+            const place = placesVocab[Math.floor(Math.random() * placesVocab.length)].name;
+            const time = timeVocab[Math.floor(Math.random() * timeVocab.length)];
+            
+            container.innerHTML += `
+                <div style="font-size: 1.5rem; margin-bottom: 20px;">
+                    <b>${pr.p}</b> [ ___ ] at the ${place} ${time}.
+                </div>
+                <div class="option-grid">
+                    <button class="option-btn" onclick="checkAnswer(this, 'was', '${pr.v}', '${pr.p} is singular → WAS')">was</button>
+                    <button class="option-btn" onclick="checkAnswer(this, 'were', '${pr.v}', '${pr.p} is plural/you → WERE')">were</button>
+                </div>
+            `;
+        }
+
+        /* --- TASK 4: SENTENCE BUILDING --- */
+        function renderTask4(container) {
+            const pr = pronouns[Math.floor(Math.random() * pronouns.length)];
+            const place = placesVocab[Math.floor(Math.random() * placesVocab.length)];
+            const time = timeVocab[Math.floor(Math.random() * timeVocab.length)];
+            const isYesNo = Math.random() > 0.5;
+
+            let question, correct;
+
+            if(isYesNo) {
+                question = `${pr.v === 'was' ? 'Was' : 'Were'} ${pr.p.toLowerCase()} at the ${place.name} ${time}?`;
+                correct = `Yes, ${pr.p.toLowerCase()} ${pr.v}.`;
+            } else {
+                question = `Where ${pr.v} ${pr.p.toLowerCase()} ${time}?`;
+                correct = `${pr.p} ${pr.v} at the ${place.name}.`;
+            }
+
+            const options = shuffle([correct, "No, he wasn't.", "They were at home.", "I am at school."]);
+
+            container.innerHTML += `
+                <span class="place-icon">${place.icon}</span>
+                <div style="font-size: 1.2rem; margin-bottom: 20px; background: #f9f9f9; padding: 15px; border-radius: 10px;">
+                    "${question}"
+                </div>
+                <div class="option-grid">
+                    ${options.map(opt => `<button class="option-btn" onclick="checkAnswer(this, '${opt}', '${correct}')">${opt}</button>`).join('')}
+                </div>
+            `;
+        }
+
+        /* --- HELPERS --- */
+        function checkAnswer(btn, chosen, correct, feedbackText = "") {
+            if(chosen === correct) {
+                btn.classList.add('correct');
+                document.getElementById('sfx-correct').play();
+                studentData.scores[currentTask]++;
+                setTimeout(() => {
+                    currentRound++;
+                    nextRound();
+                }, 1000);
+            } else {
+                btn.classList.add('wrong');
+                document.getElementById('sfx-wrong').play();
+                if(feedbackText) alert(feedbackText);
+                setTimeout(() => btn.classList.remove('wrong'), 500);
+            }
+        }
+
+        function speak(text) {
+            const msg = new SpeechSynthesisUtterance();
+            msg.text = text;
+            msg.rate = 0.8;
+            window.speechSynthesis.speak(msg);
+        }
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function getRandomItems(arr, count, exclude) {
+            const filtered = arr.filter(i => (i.name || i) !== (exclude.name || exclude));
+            return shuffle(filtered).slice(0, count);
+        }
+
+        function showFinalScreen() {
+            showScreen('final-screen');
+            let total = 0;
+            Object.values(studentData.scores).forEach(s => total += s);
+            document.getElementById('final-stats').innerText = 
+                `Final Score: ${total} / 20\nYou are a Past Time Pro!`;
+        }
+    </script>
+</body>
+</html>
